@@ -8,7 +8,7 @@ import os
 class MultiTaskTreeModel(torch.nn.Module):
     def __init__(self, num_species):
         super(MultiTaskTreeModel, self).__init__()
-        self.backbone = torchvision.models.resnet18(weights=None)  # No need for pre-trained weights here
+        self.backbone = torchvision.models.resnet18(weights=None)
         num_ftrs = self.backbone.fc.in_features
         self.backbone.fc = torch.nn.Identity()
         self.dbh_head = torch.nn.Linear(num_ftrs, 1)
@@ -24,7 +24,6 @@ class MultiTaskTreeModel(torch.nn.Module):
         }
 
 
-#Step 2: Prediction Function
 def predict_real_image(image_path, model_path, species_map_path):
     """
     Loads the trained model and runs a prediction on a single user image.
@@ -33,7 +32,7 @@ def predict_real_image(image_path, model_path, species_map_path):
         print(f"ERROR: Cannot find image at '{image_path}'")
         return
 
-    # Load the species mapping dictionary
+
     try:
         with open(species_map_path, 'r') as f:
             idx_to_species = json.load(f)
@@ -43,7 +42,7 @@ def predict_real_image(image_path, model_path, species_map_path):
         print("Please run the main training script first to generate this file.")
         return
 
-    # Load the model
+
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = MultiTaskTreeModel(num_species=num_species).to(device)
     try:
@@ -54,14 +53,13 @@ def predict_real_image(image_path, model_path, species_map_path):
         print("Please run the main training script first to generate this file.")
         return
 
-    # Define the same image transforms used in training
     transform = transforms.Compose([
         transforms.Resize((224, 224)),
         transforms.ToTensor(),
         transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
     ])
 
-    # Open, transform, and predict
+
     image = Image.open(image_path).convert("RGB")
     image_tensor = transform(image).unsqueeze(0).to(device)
 
@@ -79,7 +77,7 @@ def predict_real_image(image_path, model_path, species_map_path):
     print(f"  - Predicted Height: {predicted_height:.1f} m")
     print(f"  - Predicted Species: {predicted_species}")
 
-    # Calculate carbon credit based on the guess
+
     a, b = (0.15, 2.5)
     current_biomass_kg = a * (predicted_dbh ** b) if predicted_dbh > 0 else 0
     current_carbon_kg = current_biomass_kg * 0.5
